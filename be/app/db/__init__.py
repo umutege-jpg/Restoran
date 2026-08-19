@@ -10,6 +10,7 @@ def init_db(uri: str, db_name: str) -> Database:
     _client = MongoClient(uri)
     _db = _client[db_name]
     _db.users.create_index("email", unique=True)
+    _db.categories.create_index("name", unique=True)
     return _db
 
 
