@@ -29,9 +29,11 @@ class OrderService:
         status = data.get("status", "pending")
         note = data.get("note", "")
         is_active = data.get("is_active", True)
-        created_at = data.get("created_at", datetime.now())
-        updated_at = data.get("updated_at", datetime.now())
-        order = Order(user_id=user_id, table_id=table_id, items=items, status=status, note=note, is_active=is_active, created_at=created_at, updated_at=updated_at)
+        created_at = datetime.now()
+        updated_at = datetime.now()
+
+
+        order = Order(user_id=user_id, table_id=table_id, items=items, status=status, note=note, is_active=is_active, created_at=created_at, updated_at=None)
         return self.repository.add(order)
 
     def update_order(self, order_id: str, data: dict) -> Order:
@@ -46,8 +48,7 @@ class OrderService:
         order.status = data.get("status", order.status)
         order.note = data.get("note", order.note)
         order.is_active = data.get("is_active", order.is_active)
-        order.created_at = data.get("created_at", order.created_at)
-        order.updated_at = data.get("updated_at", order.updated_at)
+        order.updated_at = datetime.now()
 
         return self.repository.update(order)    
 
