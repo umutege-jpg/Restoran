@@ -13,6 +13,10 @@ def init_db(uri: str, db_name: str) -> Database:
     _db.categories.create_index("name", unique=True)
     _db.products.create_index("name", unique=True)
     _db.products.create_index("category_id")
+    _db.tables.create_index("number", unique=True)
+    _db.orders.create_index("user_id")
+    _db.orders.create_index("table_id")
+    _db.orders.create_index("status")
     return _db
 
 
