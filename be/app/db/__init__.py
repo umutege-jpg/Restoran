@@ -12,6 +12,7 @@ def init_db(uri: str, db_name: str) -> Database:
     _db.users.create_index("email", unique=True)
     _db.categories.create_index("name", unique=True)
     _db.products.create_index("name", unique=True)
+    _db.products.create_index("category_id")
     return _db
 
 
