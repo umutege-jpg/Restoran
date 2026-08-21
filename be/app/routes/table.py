@@ -1,5 +1,6 @@
-from Restoran.be.app.routes import api_bp
-from Restoran.be.app.services.table_service import TableService
+from app.routes import api_bp
+from app.services.table_service import TableService
+from flask import jsonify, request
 
 
 table_service = TableService()

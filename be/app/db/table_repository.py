@@ -1,7 +1,7 @@
-from msilib import Table
+from app.models import Table
 from bson import ObjectId
 from bson.errors import InvalidId
-from Restoran.be.app.db import get_db
+from app.db import get_db
 
 
 class TableNotFoundError(Exception):
@@ -35,7 +35,7 @@ class TableRepository:
     def add(self, table: Table) -> Table:
         result = self.collection.insert_one(table.to_document())
         table.id = str(result.inserted_id)
-        return table
+        return table.to_document()
 
     def update(self, table: Table) -> Table:
         result = self.collection.update_one({"_id": ObjectId(table.id)}, {"$set": table.to_document()})

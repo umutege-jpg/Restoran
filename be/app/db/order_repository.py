@@ -1,8 +1,8 @@
 import datetime
 from bson import ObjectId
 from bson.errors import InvalidId
-from Restoran.be.app.db import get_db
-from Restoran.be.app.models import Order
+from app.db import get_db
+from app.models.order import Order
 
 
 class OrderNotFoundError(Exception):

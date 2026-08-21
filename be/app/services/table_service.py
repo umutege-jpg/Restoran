@@ -1,5 +1,5 @@
-from msilib import Table
-from Restoran.be.app.db.table_repository import TableRepository
+from app.db.table_repository import TableRepository
+from app.models.table import Table
 
 
 class TableServiceError(Exception):
@@ -25,6 +25,8 @@ class TableService:
         number = data.get("number")
         capacity = data.get("capacity")
         status = data.get("status", "available")
+
+        
         table = Table(number=number, capacity=capacity, status=status)
         return self.repository.add(table)
 

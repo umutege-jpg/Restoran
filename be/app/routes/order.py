@@ -1,8 +1,8 @@
 
 
 from flask import jsonify, request
-from Restoran.be.app.routes import api_bp
-from Restoran.be.app.services.order_service import OrderService
+from app.routes import api_bp
+from app.services.order_service import OrderService
 
 
 order_service = OrderService()

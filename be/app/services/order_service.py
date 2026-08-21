@@ -1,6 +1,6 @@
 import datetime
-from Restoran.be.app.db.order_repository import OrderRepository
-from Restoran.be.app.models import Order
+from app.db.order_repository import OrderRepository
+from app.models.order import Order
 
 class OrderServiceError(Exception):
     def __init__(self, message: str, status_code: int = 400):
