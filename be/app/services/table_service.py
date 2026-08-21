@@ -72,21 +72,3 @@ class TableService:
 
     def get_tables_by_number(self, number: int) -> list[Table]:
         return self.repository.get_tables_by_number(number)
-
-    def get_tables_by_capacity_and_status(self, capacity: int, status: str) -> list[Table]:
-        return self.repository.get_tables_by_capacity_and_status(capacity, status)
-
-    def get_tables_by_number_and_status(self, number: int, status: str) -> list[Table]:
-        return self.repository.get_tables_by_number_and_status(number, status)
-
-    def get_tables_by_capacity_and_number(self, capacity: int, number: int) -> list[Table]:
-        return self.repository.get_tables_by_capacity_and_number(capacity, number)
-
-    def get_tables_by_capacity_and_number_and_status(self, capacity: int, number: int, status: str) -> list[Table]:
-        return self.repository.get_tables_by_capacity_and_number_and_status(capacity, number, status)
-
-    def get_tables_by_number_and_capacity_and_status(self, number: int, capacity: int, status: str) -> list[Table]:
-        return self.repository.get_tables_by_number_and_capacity_and_status(number, capacity, status)
-
-    def get_tables_by_capacity_and_number_and_status(self, capacity: int, number: int, status: str) -> list[Table]:
-        return self.repository.get_tables_by_capacity_and_number_and_status(capacity, number, status)

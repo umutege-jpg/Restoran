@@ -74,34 +74,3 @@ class TableRepository:
         documents = self.collection.find({"number": number})
         return [Table.from_document(document) for document in documents]
 
-    def get_tables_by_capacity_and_status(self, capacity: int, status: str) -> list[Table]:
-        documents = self.collection.find({"capacity": capacity, "status": status})
-        return [Table.from_document(document) for document in documents]
-
-    def get_tables_by_number_and_status(self, number: int, status: str) -> list[Table]:
-        documents = self.collection.find({"number": number, "status": status})
-        return [Table.from_document(document) for document in documents]
-
-    def get_tables_by_capacity_and_number(self, capacity: int, number: int) -> list[Table]:
-        documents = self.collection.find({"capacity": capacity, "number": number})
-        return [Table.from_document(document) for document in documents]
-
-    def get_tables_by_capacity_and_number_and_status(self, capacity: int, number: int, status: str) -> list[Table]:
-        documents = self.collection.find({"capacity": capacity, "number": number, "status": status})
-        return [Table.from_document(document) for document in documents]
-
-    def get_tables_by_number_and_capacity_and_status(self, number: int, capacity: int, status: str) -> list[Table]:
-        documents = self.collection.find({"number": number, "capacity": capacity, "status": status})
-        return [Table.from_document(document) for document in documents]
-        
-    def get_tables_by_capacity_and_number_and_status(self, capacity: int, number: int, status: str) -> list[Table]:
-        documents = self.collection.find({"capacity": capacity, "number": number, "status": status})
-        return [Table.from_document(document) for document in documents]
-
-    def get_tables_by_number_and_capacity_and_status(self, number: int, capacity: int, status: str) -> list[Table]:
-        documents = self.collection.find({"number": number, "capacity": capacity, "status": status})
-        return [Table.from_document(document) for document in documents]
-
-    def get_tables_by_capacity_and_number_and_status(self, capacity: int, number: int, status: str) -> list[Table]:
-        documents = self.collection.find({"capacity": capacity, "number": number, "status": status})
-        return [Table.from_document(document) for document in documents]

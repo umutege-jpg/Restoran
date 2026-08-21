@@ -49,8 +49,7 @@ class OrderService:
         order.created_at = data.get("created_at", order.created_at)
         order.updated_at = data.get("updated_at", order.updated_at)
 
-        return self.repository.update(order)
-        
+        return self.repository.update(order)    
 
     def delete_order(self, order_id: str) -> bool:
         order = self.repository.get_by_id(order_id)

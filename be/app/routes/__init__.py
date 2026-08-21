@@ -2,4 +2,4 @@ from flask import Blueprint
 
 api_bp = Blueprint("api", __name__)
 
-from app.routes import health, users, category, product  # noqa: E402, F401
+from app.routes import health, users, category, product, table, order  # noqa: E402, F401
