@@ -1,3 +1,4 @@
+import datetime
 from bson import ObjectId
 from bson.errors import InvalidId
 from Restoran.be.app.db import get_db
@@ -58,4 +59,10 @@ class OrderRepository:
         return [Order.from_document(document) for document in documents]
     
 
-    
+    def get_by_status(self, status: str) -> list[Order]:
+        documents = self.collection.find({"status": status})
+        return [Order.from_document(document) for document in documents]
+
+    def get_by_date(self, date: datetime.date) -> list[Order]:
+        documents = self.collection.find({"created_at": {"$gte": date, "$lte": date + datetime.timedelta(days=1)}})
+        return [Order.from_document(document) for document in documents]

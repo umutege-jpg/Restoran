@@ -9,4 +9,8 @@ __all__ = [
     "CategoryServiceError",
     "ProductService",
     "ProductServiceError",
+    "TableService",
+    "TableServiceError",
+    "OrderService",
+    "OrderServiceError",
 ]
