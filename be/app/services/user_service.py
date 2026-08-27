@@ -1,3 +1,4 @@
+from app.db.order_repository import OrderRepository
 from app.db.user_repository import UserRepository
 from app.models.user import User
 
@@ -10,8 +11,13 @@ class UserServiceError(Exception):
 
 
 class UserService:
-    def __init__(self, repository: UserRepository | None = None):
+    def __init__(
+        self,
+        repository: UserRepository | None = None,
+        order_repository: OrderRepository | None = None,
+    ):
         self.repository = repository or UserRepository()
+        self.order_repository = order_repository or OrderRepository()
 
     def list_users(self) -> list[dict]:
         users = self.repository.get_all()
@@ -82,4 +88,6 @@ class UserService:
         user = self.repository.get_by_id(user_id)
         if not user:
             raise UserServiceError("User not found", 404)
+        if self.order_repository.get_by_user_id(user_id):
+            raise UserServiceError("User has orders", 409)
         self.repository.delete(user)

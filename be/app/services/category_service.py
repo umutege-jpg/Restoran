@@ -1,4 +1,5 @@
 from app.db.category_repository import CategoryRepository
+from app.db.product_repository import ProductRepository
 from app.models.category import Category
 
 
@@ -10,8 +11,13 @@ class CategoryServiceError(Exception):
 
 
 class CategoryService:
-    def __init__(self, repository: CategoryRepository | None = None):
+    def __init__(
+        self,
+        repository: CategoryRepository | None = None,
+        product_repository: ProductRepository | None = None,
+    ):
         self.repository = repository or CategoryRepository()
+        self.product_repository = product_repository or ProductRepository()
 
     def list_categories(self) -> list[dict]:
         categories = self.repository.get_all()
@@ -74,6 +80,8 @@ class CategoryService:
         category = self.repository.get_by_id(category_id)
         if not category:
             raise CategoryServiceError("Category not found", 404)
+        if self.product_repository.get_by_category_id(category_id):
+            raise CategoryServiceError("Category has products", 409)
         self.repository.delete(category)
 
     def search_categories(self, query: str) -> list[dict]:
