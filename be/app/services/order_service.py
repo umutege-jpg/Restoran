@@ -6,14 +6,20 @@ from app.db.table_repository import TableRepository
 from app.db.user_repository import UserRepository
 from app.models.order import Order, OrderItem
 
-ORDER_STATUSES = {
+OPEN_STATUSES = {
     "pending",
     "preparing",
     "ready",
     "served",
+    "available"
+}
+
+CLOSED_STATUSES = {
     "cancelled",
     "paid",
 }
+
+ORDER_STATUSES = OPEN_STATUSES | CLOSED_STATUSES
 
 
 class OrderServiceError(Exception):
@@ -57,10 +63,13 @@ class OrderService:
         if not data.get("items"):
             raise OrderServiceError("items are required")
 
+        if not table_id:
+            raise OrderServiceError("table_id is required")
+        
+        
         self._ensure_valid_status(status)
         self._ensure_user_exists(user_id)
-        if table_id:
-            self._ensure_table_exists(table_id)
+        self._occupy_table(table_id)
 
         order = Order(
             user_id=user_id,
@@ -75,6 +84,16 @@ class OrderService:
 
     def update_order(self, order_id: str, data: dict) -> dict:
         order = self.repository.get_by_id(order_id)
+
+        old_table_id = order.table_id
+        old_status = order.status
+        
+        if "table_id" not in data:
+            raise OrderServiceError("table_id cannot be empty")
+
+        if "table_id" != old_table_id:
+            order.table_id = data.get("table_id").strip()
+
         if not order:
             raise OrderServiceError("Order not found", 404)
 
@@ -85,23 +104,13 @@ class OrderService:
             self._ensure_user_exists(user_id)
             order.user_id = user_id
 
-        if "table_id" in data:
-            table_id = (data.get("table_id") or "").strip()
-            if table_id:
-                self._ensure_table_exists(table_id)
-            order.table_id = table_id
+
 
         if "items" in data:
             if not data.get("items"):
                 raise OrderServiceError("items cannot be empty")
             order.items = self._parse_items(data.get("items"))
 
-        if "status" in data:
-            status = (data.get("status") or "").strip()
-            if not status:
-                raise OrderServiceError("status cannot be empty")
-            self._ensure_valid_status(status)
-            order.status = status
 
         if "note" in data:
             order.note = (data.get("note") or "").strip()
@@ -109,14 +118,30 @@ class OrderService:
         if "is_active" in data:
             order.is_active = bool(data["is_active"])
 
+        if "status" in data:
+            status = (data.get("status") or "").strip()
+            if not status:
+                raise OrderServiceError("status cannot be empty")
+            self._ensure_valid_status(status)
+            self._ensure_valid_transition(order.status, status)
+            order.status = status
+
+        if old_table_id and old_table_id != order.table_id:
+            self._release_table_if_idle(old_table_id)
+        if updated.status in CLOSED_STATUSES:
+            self._release_table_if_idle(updated.table_id)
+
         updated = self.repository.update(order)
         return updated.to_dict()
+
 
     def delete_order(self, order_id: str) -> None:
         order = self.repository.get_by_id(order_id)
         if not order:
             raise OrderServiceError("Order not found", 404)
         self.repository.delete(order)
+        if order.table_id:
+            self._release_table_if_idle(order.table_id)
 
     def search_orders(self, query: str) -> list[dict]:
         return [order.to_dict() for order in self.repository.search(query)]
@@ -138,6 +163,18 @@ class OrderService:
         except ValueError:
             raise OrderServiceError("date must be YYYY-MM-DD")
         return [order.to_dict() for order in self.repository.get_by_date(day)]
+
+
+    def pay_order(self, order_id: str) -> dict:
+        return self.update_order(order_id, {"status": "paid"})
+
+    def cancel_order(self, order_id: str) -> dict:
+        order = self.repository.get_by_id(order_id)
+        if not order:
+            raise OrderServiceError("Order not found", 404)
+        if order.status in CLOSED_STATUSES:
+            raise OrderServiceError("Order is already closed", 400)
+        return self.update_order(order_id, {"status": "cancelled"})
 
     def _ensure_user_exists(self, user_id: str) -> None:
         if not self.user_repository.get_by_id(user_id):
@@ -177,9 +214,9 @@ class OrderService:
 
     @staticmethod
     def _ensure_valid_status(status: str) -> None:
-        if status not in ORDER_STATUSES:
+        if status not in ORDER_STATUSES :
             raise OrderServiceError(
-                f"status must be one of: {', '.join(sorted(ORDER_STATUSES))}"
+                f"status must be one of: {', '.join(sorted(ORDER_STATUSES ))}"
             )
 
     @staticmethod
@@ -191,3 +228,46 @@ class OrderService:
         if quantity < 1:
             raise OrderServiceError("quantity must be greater than 0")
         return quantity
+
+
+    def _occupy_table(self, table_id: str) -> None:
+        table = self.table_repository.get_by_id(table_id)
+        if not table:
+            raise OrderServiceError("Table not found", 404)
+        if not table.is_active:
+            raise OrderServiceError("Table is not active")
+        if table.status != "available":
+            raise OrderServiceError("Table is not available", 409)
+        table.status = "occupied"
+        self.table_repository.update(table)
+
+    def _release_table_if_idle(self, table_id: str) -> None:
+        table = self.table_repository.get_by_id(table_id)
+        if not table:
+            return
+        open_orders = [
+            order
+            for order in self.repository.get_by_table_id(table_id)
+            if order.status in OPEN_STATUSES
+        ]
+        if open_orders:
+            return
+        table.status = "available"
+        self.table_repository.update(table)
+
+    @staticmethod
+    def _ensure_valid_transition(old_status: str, new_status: str) -> None:
+        allowed = {
+            "pending": {"preparing", "cancelled"},
+            "preparing": {"ready", "cancelled"},
+            "ready": {"served", "cancelled"},
+            "served": {"paid"},
+            "paid": set(),
+            "cancelled": set(),
+        }
+        if new_status == old_status:
+            return
+        if new_status not in allowed.get(old_status, set()):
+            raise OrderServiceError(
+                f"cannot change status from {old_status} to {new_status}"
+            )

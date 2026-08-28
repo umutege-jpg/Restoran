@@ -6,6 +6,26 @@ from app.services.order_service import OrderService, OrderServiceError
 order_service = OrderService()
 
 
+
+
+@api_bp.post("/orders/<order_id>/pay")
+def pay_order(order_id: str):
+    try:
+        return jsonify(order_service.pay_order(order_id))
+    except OrderServiceError as extra:
+        return jsonify({"error": extra.message}), extra.status_code
+
+
+@api_bp.post("/orders/<order_id>/cancel")
+def cancel_order(order_id: str):
+    try:
+        return jsonify(order_service.cancel_order(order_id))
+    except OrderServiceError as extra:
+        return jsonify({"error": extra.message}), extra.status_code
+
+
+
+
 @api_bp.get("/orders")
 def list_orders():
     return jsonify(order_service.list_orders())
