@@ -84,6 +84,8 @@ class OrderService:
 
     def update_order(self, order_id: str, data: dict) -> dict:
         order = self.repository.get_by_id(order_id)
+        if not order:
+            raise OrderServiceError("Order not found", 404)
 
         old_table_id = order.table_id
         old_status = order.status
@@ -91,11 +93,9 @@ class OrderService:
         if "table_id" not in data:
             raise OrderServiceError("table_id cannot be empty")
 
-        if "table_id" != old_table_id:
+        if data.get("table_id"):
             order.table_id = data.get("table_id").strip()
-
-        if not order:
-            raise OrderServiceError("Order not found", 404)
+        
 
         if "user_id" in data:
             user_id = (data.get("user_id") or "").strip()
@@ -126,12 +126,14 @@ class OrderService:
             self._ensure_valid_transition(order.status, status)
             order.status = status
 
+        updated = self.repository.update(order)
+
         if old_table_id and old_table_id != order.table_id:
             self._release_table_if_idle(old_table_id)
         if updated.status in CLOSED_STATUSES:
             self._release_table_if_idle(updated.table_id)
 
-        updated = self.repository.update(order)
+        
         return updated.to_dict()
 
 
