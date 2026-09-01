@@ -2,11 +2,13 @@ from flask import jsonify, request
 
 from app.routes import api_bp
 from app.services.category_service import CategoryService, CategoryServiceError
+from app.auth import login_required, roles_required
 
 category_service = CategoryService()
 
 
 @api_bp.get("/categories")
+@login_required
 def list_categories():
     return jsonify(category_service.list_categories())
 

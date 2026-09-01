@@ -6,6 +6,8 @@ class Config:
     JSON_SORT_KEYS = False
     MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
     MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "restoran")
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "umut-ege.,!'^+5542684210ünver-samsun**.")
+    JWT_EXPIRES_HOURS = os.getenv("JWT_EXPIRATION_TIME", 3600)
 
 
 class DevelopmentConfig(Config):

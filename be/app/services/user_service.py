@@ -91,3 +91,19 @@ class UserService:
         if self.order_repository.get_by_user_id(user_id):
             raise UserServiceError("User has orders", 409)
         self.repository.delete(user)
+
+    def login(self, data: dict) -> dict:
+        email = (data.get("email") or "").strip().lower()
+        password = data.get("password") or ""
+        if not email or not password:
+            raise UserServiceError("email and password are required")
+        user = self.repository.get_by_email(email)
+        if not user or not user.check_password(password):
+            raise UserServiceError("Invalid credentials", 401)
+        if not user.is_active:
+            raise UserServiceError("User is not active", 403)
+        from app.auth import create_access_token
+        return {
+            "access_token": create_access_token(user),
+            "user": user.to_dict(),
+        }

@@ -1,6 +1,7 @@
+
+from app.models.table import Table
 from app.db.order_repository import OrderRepository
 from app.db.table_repository import TableRepository
-from app.models.table import Table
 
 TABLE_STATUSES = {"available", "occupied", "reserved", "unavailable"}
 
