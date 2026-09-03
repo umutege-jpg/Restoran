@@ -1,3 +1,4 @@
+from flask import request
 from app.db.order_repository import OrderRepository
 from app.db.user_repository import UserRepository
 from app.models.user import User
@@ -107,3 +108,67 @@ class UserService:
             "access_token": create_access_token(user),
             "user": user.to_dict(),
         }
+
+    def logout(self, token: str | None) -> None:
+        if not token:
+            raise UserServiceError("Missing token", 401)
+        from app.auth import blacklist_token
+        try:
+            blacklist_token(token)
+            return {"message": "Logged out successfully"}
+        except Exception:
+            raise UserServiceError("Invalid token", 401)
+
+
+    def change_password(self, user_id: str, data: dict) -> dict:
+        old_password = data.get("old_password") or ""
+        new_password = data.get("new_password") or ""
+        if not old_password or not new_password:
+            raise UserServiceError("old_password and new_password are required")
+        if len(new_password) < 6:
+            raise UserServiceError("new_password must be at least 6 characters")
+        user = self.repository.get_by_id(user_id)
+        if not user:
+            raise UserServiceError("User not found", 404)
+        if not user.check_password(old_password):
+            raise UserServiceError("Invalid credentials", 401)
+        user.set_password(new_password)
+        updated = self.repository.update(user)
+        return updated.to_dict()
+        
+    def forgot_password(self, data: dict) -> dict:
+        email = (data.get("email") or "").strip().lower()
+        if not email:
+            raise UserServiceError("email is required")
+        user = self.repository.get_by_email(email)
+        if not user or not user.is_active:
+            return {"message": "If the email exists, a reset token was created"}
+        from app.auth import create_reset_token
+        return {
+            "message": "If the email exists, a reset token was created",
+            "reset_token": create_reset_token(user),
+        }
+    def reset_password(self, data: dict) -> dict:
+        token = data.get("reset_token") or ""
+        new_password = data.get("new_password") or ""
+        if not token or not new_password:
+            raise UserServiceError("reset_token and new_password are required")
+        if len(new_password) < 6:
+            raise UserServiceError("new_password must be at least 6 characters")
+        import jwt
+        from app.auth import decode_access_token
+        try:
+            payload = decode_access_token(token)
+        except jwt.ExpiredSignatureError:
+            raise UserServiceError("Reset token expired", 401)
+        except jwt.InvalidTokenError:
+            raise UserServiceError("Invalid reset token", 401)
+        if payload.get("typ") != "reset":
+            raise UserServiceError("Invalid reset token", 401)
+        user = self.repository.get_by_id(payload.get("sub", ""))
+        if not user or not user.is_active:
+            raise UserServiceError("User not found", 404)
+        user.set_password(new_password)
+        self.repository.update(user)
+        return {"message": "Password updated"}
+    
