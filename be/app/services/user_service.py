@@ -118,7 +118,16 @@ class UserService:
             return {"message": "Logged out successfully"}
         except Exception:
             raise UserServiceError("Invalid token", 401)
-
+    def signup(self, data: dict) -> dict:
+        payload = dict(data)
+        payload["role"] = "customer"
+        user = self.create_user(payload)
+        created = self.repository.get_by_id(user["id"])
+        from app.auth import create_access_token
+        return {
+            "access_token": create_access_token(created),
+            "user": created.to_dict(),
+        }
 
     def change_password(self, user_id: str, data: dict) -> dict:
         old_password = data.get("old_password") or ""
@@ -135,7 +144,7 @@ class UserService:
         user.set_password(new_password)
         updated = self.repository.update(user)
         return updated.to_dict()
-        
+
     def forgot_password(self, data: dict) -> dict:
         email = (data.get("email") or "").strip().lower()
         if not email:
