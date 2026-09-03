@@ -20,14 +20,6 @@ def login():
 def me():
     return jsonify(g.current_user.to_dict())
 
-@api_bp.post("/auth/logout")
-@login_required
-def logout():
-    try:
-        user_service.logout(g.current_user.id)
-        return jsonify({"message": "Logged out successfully"})
-    except UserServiceError as extra:
-        return jsonify({"error": extra.message}), extra.status_code
 
 @api_bp.post("/auth/signup")
 def signup():
@@ -36,9 +28,9 @@ def signup():
         return jsonify(result), 201
     except UserServiceError as extra:
         return jsonify({"error": extra.message}), extra.status_code
+
+
 @api_bp.post("/auth/logout")
-
-
 @login_required
 def logout():
     try:
