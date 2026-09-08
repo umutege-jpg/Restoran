@@ -109,6 +109,63 @@ class UserService:
             "user": user.to_dict(),
         }
 
+    def login_with_google(self, data: dict) -> dict:
+        id_token_str = (data.get("id_token") or "").strip()
+        if not id_token_str:
+            raise UserServiceError("id_token is required", 400)
+
+        from flask import current_app
+        from google.auth.transport import requests as google_requests
+        from google.oauth2 import id_token
+
+        client_id = current_app.config.get("GOOGLE_CLIENT_ID") or ""
+        if not client_id:
+            raise UserServiceError("Google client ID is not configured", 500)
+
+        try:
+            payload = id_token.verify_auth2._token(
+                id_token_str,
+                google_requests.Request(),
+                client_id
+            )
+        except Exception:
+            raise UserServiceError("Invalid Google Token",401)
+
+        if payload.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
+            raise UserServiceError("Invalid Issuer",401)
+        if not payload.get("email_verified"):
+            raise UserServiceError("Google email is not verified", 401)
+
+        google_id = payload.get("sub", "")
+        email = (payload.get("email") or "").strip().lower()
+        name = (payload.get("name") or "").strip()
+        if not google_id or not email:
+            raise UserServiceError("Google email is not provided", 401)
+
+        user = self.repository.get_by_email(email)
+        if not user:
+            user= User(
+                email=email,
+                name=name,
+                role="customer",
+                google_id=google_id,
+            )
+            user = self.repository.add(user)
+        else:
+            if not user.is_active:
+                raise UserServiceError("User is not active", 403)
+            if not user.google_id:
+                user.google_id = google_id
+                user = self.repository.update(user)
+        
+        from app.auth import create_access_token
+        return {
+            "access_token": create_access_token(user),
+            "user": user.to_dict(),
+        }
+        
+        
+
     def logout(self, token: str | None) -> None:
         if not token:
             raise UserServiceError("Missing token", 401)
@@ -118,6 +175,7 @@ class UserService:
             return {"message": "Logged out successfully"}
         except Exception:
             raise UserServiceError("Invalid token", 401)
+    
     def signup(self, data: dict) -> dict:
         payload = dict(data)
         payload["role"] = "customer"
@@ -157,6 +215,7 @@ class UserService:
             "message": "If the email exists, a reset token was created",
             "reset_token": create_reset_token(user),
         }
+    
     def reset_password(self, data: dict) -> dict:
         token = data.get("reset_token") or ""
         new_password = data.get("new_password") or ""

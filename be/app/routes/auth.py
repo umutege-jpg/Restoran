@@ -64,6 +64,14 @@ def forgot_password():
 @api_bp.post("/auth/reset-password")
 def reset_password():
     try:
-        return jsonify(user_service.reset_password(request.get_json(silent=True) or {}))
+        response = user_service.reset_password(request.get_json(silent=True) or {})
+        return jsonify(response), 200
+    except UserServiceError as extra:
+        return jsonify({"error": extra.message}), extra.status_code
+
+@api_bp.post("/auth/google")
+def google_login():
+    try:
+        return jsonify(user_service.login_with_google(request.get_json(silent=True) or {}))
     except UserServiceError as extra:
         return jsonify({"error": extra.message}), extra.status_code

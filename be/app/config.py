@@ -8,7 +8,7 @@ class Config:
     MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "restoran")
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "umut-ege.,!'^+5542684210ünver-samsun**.")
     JWT_EXPIRES_HOURS = os.getenv("JWT_EXPIRATION_TIME", 3600)
-
+    GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 
 class DevelopmentConfig(Config):
     DEBUG = True

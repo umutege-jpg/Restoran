@@ -16,6 +16,7 @@ class User:
         created_at: datetime | None = None,
         updated_at: datetime | None = None,
         _id: ObjectId | None = None,
+        google_id: str = "",
     ):
         self.id = str(_id) if _id else None
         self.email = email
@@ -25,6 +26,7 @@ class User:
         self.is_active = is_active
         self.created_at = created_at or datetime.now(timezone.utc)
         self.updated_at = updated_at or datetime.now(timezone.utc)
+        self.google_id = google_id
 
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)
@@ -41,6 +43,7 @@ class User:
             "is_active": self.is_active,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
+            "google_id": self.google_id,
         }
 
     def to_dict(self) -> dict:
@@ -52,6 +55,7 @@ class User:
             "is_active": self.is_active,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "google_id": self.google_id,
         }
 
     @classmethod
@@ -67,6 +71,7 @@ class User:
             is_active=document.get("is_active", True),
             created_at=document.get("created_at"),
             updated_at=document.get("updated_at"),
+            google_id=document.get("google_id", ""),
         )
 
 
