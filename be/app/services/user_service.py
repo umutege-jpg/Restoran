@@ -207,14 +207,33 @@ class UserService:
         email = (data.get("email") or "").strip().lower()
         if not email:
             raise UserServiceError("email is required")
+
+        generic = {"message": "If the email exists, a reset token was created"}
         user = self.repository.get_by_email(email)
+
         if not user or not user.is_active:
-            return {"message": "If the email exists, a reset token was created"}
+            return generic
+
+        from flask import current_app
         from app.auth import create_reset_token
-        return {
-            "message": "If the email exists, a reset token was created",
-            "reset_token": create_reset_token(user),
-        }
+        from app.mail import MailError, send_mail
+
+        token = create_reset_token(user)
+        frontend = current_app.config.get("FRONTEND_URL") or ""
+        resetlink = f"{frontend}/reset-password?token={token}"
+
+        body=(
+            f"Merhaba {user.name},\n\n"
+            f"Şifre sıfırlama bağlantın (15 dakika geçerli):\n"
+            f"{resetlink}\n\n"
+        "Bu isteği sen yapmadıysan maili yok say."
+        )
+
+        try:
+            send_mail(email, "Şifre Sıfırlama", body)
+        except MailError as e:
+            raise UserServiceError(e.message, e.status_code)
+        return generic
     
     def reset_password(self, data: dict) -> dict:
         token = data.get("reset_token") or ""
